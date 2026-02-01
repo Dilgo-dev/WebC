@@ -3,7 +3,7 @@ NAME	= server
 CC		= cc
 CFLAGS	= -Wall -Wextra -Werror -I include
 
-SRC		= src/main.c src/linked_list.c
+SRC		= src/main.c src/linked_list.c src/parser.c src/router.c
 OBJ		= $(SRC:.c=.o)
 
 all: $(NAME)
