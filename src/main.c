@@ -4,11 +4,12 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <unistd.h>
+#include "http.h"
 
 /* Reponse
-GET / HTTP/1.1                                                                                                                                                                                          
-Host: localhost:4242                                                                                                                                                                       
-User-Agent: curl/8.7.1                                                                                                                                                                                  
+GET / HTTP/1.1
+Host: localhost:4242
+User-Agent: curl/8.7.1
 Accept: *
 token: GET
 token: /
@@ -19,28 +20,43 @@ token: User-Agent:
 token: curl/8.7.1
 token: Accept:
 token: *
-token: 
+token:
 */
 
-struct dict_t {
-	char *key;
-	char *value;
-};
+char *find_header(char *header, struct linked_list_t *headers) {
+	while (headers->next != NULL) {
+		if (!strcmp(headers->key, header)) {
+			return headers->value;
+		}
+		headers = headers->next;
+	}
+	return "";
+}
 
-struct request_t {
-	char *method;
-	char *path;
-	char *http_version;
-	struct dict_t *headers;
-};
-
-struct dict_t *parse_headers(char *buffer) {
-	struct dict_t *headers;
+struct linked_list_t *parse_headers(char *buffer) {
+	struct linked_list_t *headers;
 	char *header_in_buffer;
-	
+	char *token;
+	char *seperator;
+
+	seperator = " \r\n";
 	header_in_buffer = strstr(buffer, "\n");
-	memset(&headers, 0, sizeof(headers));
+	headers = create_list();
 	printf("Header in header: %s\n", header_in_buffer);
+
+	token = strtok(header_in_buffer, seperator);
+	while (token != NULL) {
+		char *key;
+
+		key = token;
+		key[strlen(key) - 1] = '\0';
+		token = strtok(NULL, seperator);
+		create_node(key, token, &headers);
+		token = strtok(NULL, seperator);
+	}
+
+	print_list(headers);
+	printf("===\nContent-Type: %s\n\n", find_header("Content-Types", headers));
 	free(buffer);
 	return headers;
 }
@@ -55,7 +71,7 @@ struct request_t parse_request(char *buffer) {
 	token = strtok(buffer, " \n");
 
 	// Get Method
-	request.method = token;	
+	request.method = token;
 	token = strtok(NULL, " \n");
 
 	// Get Path
@@ -101,10 +117,9 @@ int main(void) {
 	printf("Methode: %s\n", request.method);
 
 	write(client_fd, &response, strlen(response));
-	
-	close(socket_fd);	
+
+	close(socket_fd);
 	close(client_fd);
 	printf("Socket successfuly closed\n");
 	return 0;
 }
-
